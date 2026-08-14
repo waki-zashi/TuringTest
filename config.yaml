@@ -1,0 +1,57 @@
+session:
+  rounds_total: 10
+  answer_min_chars: 40
+  answer_max_chars: 1200
+  max_age_hours: 3
+
+timeouts:
+  participant_answer_min: 15
+  judge_question_min: 15
+  judge_verdict_min: 20
+  judge_explanation_min: 20
+  queue_wait_min: 40
+  briefing_min: 10
+  reminder_before_min: 5
+
+llm:
+  max_tokens: 700
+  temperature: 0.9
+  request_timeout_sec: 60
+  max_retries: 3
+
+models:
+  gemini_flash:
+    provider: google
+    model_id: gemini-2.5-flash
+    enabled: true
+  deepseek:
+    provider: openrouter
+    model_id: deepseek/deepseek-r1:free
+    enabled: true
+  qwen:
+    provider: groq
+    model_id: qwen-2.5-72b
+    enabled: false
+  llama:
+    provider: groq
+    model_id: llama-3.3-70b-versatile
+    enabled: false
+  gigachat:
+    provider: gigachat
+    model_id: GigaChat-Pro
+    enabled: false
+
+matrix:
+  target_n_per_cell: 10
+  experiment_types: [E1, E2, E3]
+  judge_heuristics: [neutral, embodied, emotion_skeptic]
+  participant_strategies: [neutral, chaos, emotional]
+  spellcheck_variants: [true, false]
+  judge_models: [gemini_flash, deepseek]
+  participant_models: [gemini_flash, deepseek]
+
+normalization:
+  strip_markdown: true
+  unify_punctuation: true
+  collapse_whitespace: true
+  spellcheck_language: ru
