@@ -94,10 +94,13 @@ class GoogleProvider:
                 raise LLMError(f"Malformed response: {data}") from exc
 
 
+from llm.providers.gigachat import GigaChatProvider
+
 PROVIDER_MAP = {
     "groq": GroqProvider,
     "openrouter": OpenRouterProvider,
     "google": GoogleProvider,
+    "gigachat": GigaChatProvider,
 }
 
 

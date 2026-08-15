@@ -10,33 +10,33 @@
 | E2 | Человек + ИИ-советник | Человек + ИИ |
 | E3 | ИИ | Человек + ИИ |
 
-## Установка
+## Установка и запуск
+
+Подробно — в [SETUP.md](SETUP.md): где брать ключи, как проверить, как прогнать тестовый диалог.
+
+Коротко:
 
 ```
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env
-```
-
-Заполнить `.env`: токен бота, свой Telegram ID в `ADMIN_USER_IDS`, ключи API.
-
-## Запуск
-
-```
+python scripts\check_keys.py
+python scripts\dry_run.py
 python main.py
 ```
 
 ## Структура
 
 ```
-main.py              точка входа, startup/shutdown
+main.py              точка входа, startup/shutdown, scheduler
 settings.py          загрузка config.yaml и .env
 config.yaml          параметры сессий, моделей, матрицы
 bot/                 хендлеры, клавиатуры, тексты сообщений
-core/                оркестратор, матчмейкер, нормализатор, матрица, память
+core/                оркестратор, матчмейкер, нормализатор, матрица, память, таймауты
 llm/                 провайдеры, агенты, промпты
 storage/             pydantic-модели, JSON-хранилище
+scripts/             check_keys.py, dry_run.py
 data/                users.json, sessions/, config_matrix.json, queue.json
 ```
 
@@ -58,13 +58,13 @@ data/                users.json, sessions/, config_matrix.json, queue.json
 /kill <id>  закрыть сессию
 /toggle <cell_id>   вкл/выкл ячейку
 /broadcast <текст>  рассылка
+/window ГГГГ-ММ-ДД ЧЧ:ММ   создать окно с приглашениями
+/windows    список окон
 /export     выгрузка JSON + CSV
 ```
 
-## Что не реализовано в каркасе
+## Что не реализовано
 
-- Запланированные окна (`/window`) и напоминания через APScheduler
-- Таймауты-напоминания за N минут до истечения
-- GigaChat-провайдер
-- `/resume` для восстановления после рестарта
-- Обработка выхода одного из двух людей в E1/E2 на середине раунда
+- Автоуведомление подписчиков `/notify` при открытии новых ячеек
+- Схема кодирования обоснований судьи (постобработка, делается вручную)
+- Скрипт language screening для оценки беглости русского у моделей

@@ -137,6 +137,8 @@ async def on_text(message: Message) -> None:
         return
 
     if user.current_role == "judge":
+        if not orchestrator.is_waiting(session.session_id, "judge"):
+            return
         accepted = orchestrator.submit_text(session.session_id, "judge", text)
         if accepted:
             await message.answer(msg("WAITING_OTHER"))

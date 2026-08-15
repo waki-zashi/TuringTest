@@ -111,6 +111,33 @@ async def cmd_help(message: Message) -> None:
     await message.answer(msg("HELP"))
 
 
+@router.message(Command("resume"))
+async def cmd_resume(message: Message) -> None:
+    from core.orchestrator import resume_session
+
+    user = store.get_user(message.from_user.id)
+    if not user or not user.current_session_id:
+        await message.answer(msg("NO_ACTIVE_SESSION"))
+        return
+
+    session = store.get_session(user.current_session_id)
+    if session is None:
+        user.current_session_id = None
+        store.save_user(user)
+        await message.answer(msg("NO_ACTIVE_SESSION"))
+        return
+
+    ok = await resume_session(session.session_id)
+    if not ok:
+        await message.answer(msg("NO_ACTIVE_SESSION"))
+        return
+
+    done = len([r for r in session.rounds if r.released_at])
+    await message.answer(
+        msg("SESSION_RESTORED", n=done + 1, total=settings.session.rounds_total)
+    )
+
+
 @router.message(Command("status"))
 async def cmd_status(message: Message) -> None:
     user = store.get_user(message.from_user.id)
