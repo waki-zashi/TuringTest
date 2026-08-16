@@ -21,8 +21,8 @@ llm:
 
 models:
   gemini_flash:
-    provider: google
-    model_id: gemini-2.5-flash
+    provider: openrouter
+    model_id: google/gemini-3.6-flash
     enabled: true
   deepseek:
     provider: openrouter

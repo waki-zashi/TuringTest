@@ -6,6 +6,7 @@ import uuid
 import httpx
 
 from llm.base import LLMError
+from llm.io_log import log_error, log_request, log_response
 from settings import settings
 
 OAUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
@@ -59,18 +60,26 @@ class GigaChatProvider:
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
+        call_id = log_request("GigaChatProvider", self.model_id, payload)
         async with httpx.AsyncClient(
             timeout=settings.llm.request_timeout_sec, verify=False
         ) as client:
             r = await client.post(API_URL, headers=headers, json=payload)
+            log_response(call_id, "GigaChatProvider", r.status_code, r.text)
             if r.status_code == 401:
                 GigaChatProvider._token = None
-                raise LLMError("GigaChat token expired")
+                err = "GigaChat token expired"
+                log_error(call_id, "GigaChatProvider", err)
+                raise LLMError(err)
             if r.status_code != 200:
-                raise LLMError(f"GigaChat {r.status_code}: {r.text[:300]}")
+                err = f"GigaChat {r.status_code}: {r.text[:300]}"
+                log_error(call_id, "GigaChatProvider", err)
+                raise LLMError(err)
             data = r.json()
 
         try:
             return data["choices"][0]["message"]["content"]
         except (KeyError, IndexError) as exc:
-            raise LLMError(f"Malformed GigaChat response: {data}") from exc
+            err = f"Malformed GigaChat response: {data}"
+            log_error(call_id, "GigaChatProvider", err)
+            raise LLMError(err) from exc
