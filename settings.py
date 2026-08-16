@@ -76,6 +76,7 @@ class Settings(BaseModel):
     admin_ids: list[int]
     anonymization_salt: str
     api_keys: dict[str, str]
+    groq_api_keys: list[str]
 
     def enabled_models(self) -> dict[str, ModelSpec]:
         return {k: v for k, v in self.models.items() if v.enabled}
@@ -88,6 +89,18 @@ def load_settings() -> Settings:
     admin_raw = os.getenv("ADMIN_USER_IDS", "")
     admin_ids = [int(x) for x in admin_raw.split(",") if x.strip()]
 
+    groq_api_keys = []
+    i = 1
+    while True:
+        key = os.getenv(f"GROQ_API_KEY_{i}", "")
+        if not key:
+            break
+        groq_api_keys.append(key)
+        i += 1
+    single_key = os.getenv("GROQ_API_KEY", "")
+    if single_key and single_key not in groq_api_keys:
+        groq_api_keys.insert(0, single_key)
+
     return Settings(
         **raw,
         bot_token=os.getenv("TELEGRAM_BOT_TOKEN", ""),
@@ -95,10 +108,11 @@ def load_settings() -> Settings:
         anonymization_salt=os.getenv("ANONYMIZATION_SALT", "dev_salt"),
         api_keys={
             "google": os.getenv("GOOGLE_API_KEY", ""),
-            "groq": os.getenv("GROQ_API_KEY", ""),
+            "groq": groq_api_keys[0] if groq_api_keys else "",
             "openrouter": os.getenv("OPENROUTER_API_KEY", ""),
             "gigachat": os.getenv("GIGACHAT_AUTH_KEY", ""),
         },
+        groq_api_keys=groq_api_keys,
     )
 
 

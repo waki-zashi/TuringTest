@@ -48,6 +48,49 @@ class GroqProvider(OpenAICompatProvider):
     base_url = "https://api.groq.com/openai/v1"
     api_key_name = "groq"
 
+    _next_key_index = 0
+
+    def __init__(self, model_id: str) -> None:
+        self.model_id = model_id
+        self.keys = settings.groq_api_keys or [settings.api_keys.get("groq", "")]
+        self.api_key = self.keys[GroqProvider._next_key_index % len(self.keys)]
+
+    async def complete(
+        self, system: str, messages: list[dict], max_tokens: int, temperature: float
+    ) -> str:
+        last_error: Exception | None = None
+        for attempt in range(len(self.keys)):
+            key_index = (GroqProvider._next_key_index + attempt) % len(self.keys)
+            self.api_key = self.keys[key_index]
+            payload = {
+                "model": self.model_id,
+                "messages": [{"role": "system", "content": system}] + messages,
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+            }
+            async with httpx.AsyncClient(timeout=settings.llm.request_timeout_sec) as client:
+                r = await client.post(
+                    f"{self.base_url}/chat/completions",
+                    headers=self._headers(),
+                    json=payload,
+                )
+            if r.status_code in (401, 429):
+                last_error = LLMError(
+                    f"{self.__class__.__name__} {r.status_code}: {r.text[:300]}"
+                )
+                continue
+            if r.status_code != 200:
+                raise LLMError(f"{self.__class__.__name__} {r.status_code}: {r.text[:300]}")
+            GroqProvider._next_key_index = key_index
+            data = r.json()
+            try:
+                return data["choices"][0]["message"]["content"]
+            except (KeyError, IndexError) as exc:
+                raise LLMError(f"Malformed response: {data}") from exc
+
+        GroqProvider._next_key_index = (GroqProvider._next_key_index + 1) % len(self.keys)
+        raise last_error or LLMError("All Groq API keys exhausted")
+
 
 class OpenRouterProvider(OpenAICompatProvider):
     base_url = "https://openrouter.ai/api/v1"
